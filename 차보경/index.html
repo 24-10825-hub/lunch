@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>자운고등학교 급식 보드 - NEIS 실시간 급식 정보</title>
+    
+    <!-- SEO Meta Tags -->
+    <meta name="description" content="NEIS Open API를 활용하여 자운고등학교의 실시간 급식 식단, 칼로리, 영양 성분 및 알레르기 유발 물질 정보를 한눈에 확인하세요.">
+    <meta property="og:title" content="자운고등학교 급식 보드">
+    <meta property="og:description" content="자운고등학교의 실시간 급식 메뉴와 상세 영양 정보를 제공하는 현대적인 대시보드입니다.">
+    <meta property="og:type" content="website">
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <!-- Stylesheet -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Background decorative blobs for premium glassmorphism feel -->
+        <div class="glow-blob blob-1"></div>
+        <div class="glow-blob blob-2"></div>
+        <div class="glow-blob blob-3"></div>
+
+        <!-- Header -->
+        <header class="app-header">
+            <div class="brand">
+                <div class="logo-icon">
+                    <i data-lucide="utensils-cross"></i>
+                </div>
+                <div class="brand-text">
+                    <h1>자운고등학교 <span>급식 보드</span></h1>
+                    <p class="subtitle">NEIS Open API 실시간 식단 정보 서비스</p>
+                </div>
+            </div>
+            
+            <div class="header-actions">
+                <!-- School Info Badge & Search -->
+                <button id="btn-school-search" class="school-badge-btn" aria-label="학교 검색">
+                    <i data-lucide="school"></i>
+                    <span id="current-school-name">자운고등학교</span>
+                    <i data-lucide="search" class="search-mini-icon"></i>
+                </button>
+                
+                <!-- Theme Toggle -->
+                <button id="btn-theme-toggle" class="theme-toggle-btn" aria-label="테마 전환">
+                    <i data-lucide="sun" class="sun-icon"></i>
+                    <i data-lucide="moon" class="moon-icon"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Dashboard Layout -->
+        <main class="dashboard-main">
+            <!-- Left Side / Control Panel -->
+            <section class="control-panel card glass">
+                <div class="control-header">
+                    <h2><i data-lucide="calendar"></i> 날짜 선택</h2>
+                </div>
+                
+                <!-- Date Navigator -->
+                <div class="date-navigator">
+                    <button id="btn-prev-day" class="nav-btn" aria-label="이전날">
+                        <i data-lucide="chevron-left"></i>
+                    </button>
+                    
+                    <div class="date-display-wrapper">
+                        <span id="text-current-date">2026. 06. 09 (화)</span>
+                        <input type="date" id="input-date-picker" class="hidden-date-input">
+                        <button id="btn-calendar-trigger" class="calendar-trigger-btn" aria-label="달력 열기">
+                            <i data-lucide="calendar-days"></i>
+                        </button>
+                    </div>
+                    
+                    <button id="btn-next-day" class="nav-btn" aria-label="다음날">
+                        <i data-lucide="chevron-right"></i>
+                    </button>
+                </div>
+
+                <div class="quick-date-buttons">
+                    <button id="btn-date-today" class="btn-secondary active">오늘</button>
+                    <button id="btn-date-tomorrow" class="btn-secondary">내일</button>
+                </div>
+
+                <hr class="divider">
+
+                <!-- Allergy Filter Panel -->
+                <div class="allergy-panel-header">
+                    <h2><i data-lucide="shield-alert"></i> 개인 알레르기 설정</h2>
+                    <button id="btn-clear-allergies" class="btn-text-link">초기화</button>
+                </div>
+                <p class="panel-desc">알레르기 요소를 선택하시면 급식 메뉴 중 해당 성분이 포함된 음식이 자동으로 하이라이트됩니다.</p>
+                
+                <div class="allergy-grid" id="allergy-list-container">
+                    <!-- Javascript will populate this with 19 allergy types -->
+                </div>
+            </section>
+
+            <!-- Right Side / Meal Content Area -->
+            <section class="meal-display-area">
+                <!-- Loading State -->
+                <div id="loading-spinner" class="loading-container hidden">
+                    <div class="spinner"></div>
+                    <p>급식 정보를 불러오는 중입니다...</p>
+                </div>
+
+                <!-- No Meal Error/Empty State -->
+                <div id="empty-state" class="empty-state card glass hidden">
+                    <i data-lucide="cookie" class="empty-icon"></i>
+                    <h3>급식 정보가 없습니다</h3>
+                    <p>해당 날짜에는 등록된 급식 식단이 없거나 주말/공휴일일 수 있습니다.</p>
+                </div>
+
+                <!-- Meal Cards Container -->
+                <div class="meals-grid" id="meals-container">
+                    <!-- Breakfast Card -->
+                    <div class="meal-card card glass" data-meal-type="1">
+                        <div class="meal-card-header">
+                            <div class="meal-title-icon breakfast">
+                                <i data-lucide="sunrise"></i>
+                            </div>
+                            <div class="meal-title-text">
+                                <h3>아침 식사 (조식)</h3>
+                                <span class="meal-calories" id="cal-breakfast">0 Kcal</span>
+                            </div>
+                        </div>
+                        <div class="meal-body">
+                            <ul class="dish-list" id="list-breakfast">
+                                <li class="no-dish">등록된 식단이 없습니다.</li>
+                            </ul>
+                        </div>
+                        <div class="meal-card-footer">
+                            <button class="btn-detail-modal" data-meal-type="1">
+                                <i data-lucide="bar-chart-2"></i> 영양 및 원산지 정보
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Lunch Card -->
+                    <div class="meal-card card glass" data-meal-type="2">
+                        <div class="meal-card-header">
+                            <div class="meal-title-icon lunch">
+                                <i data-lucide="sun"></i>
+                            </div>
+                            <div class="meal-title-text">
+                                <h3>점심 식사 (중식)</h3>
+                                <span class="meal-calories" id="cal-lunch">0 Kcal</span>
+                            </div>
+                        </div>
+                        <div class="meal-body">
+                            <ul class="dish-list" id="list-lunch">
+                                <li class="no-dish">등록된 식단이 없습니다.</li>
+                            </ul>
+                        </div>
+                        <div class="meal-card-footer">
+                            <button class="btn-detail-modal" data-meal-type="2">
+                                <i data-lucide="bar-chart-2"></i> 영양 및 원산지 정보
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Dinner Card -->
+                    <div class="meal-card card glass" data-meal-type="3">
+                        <div class="meal-card-header">
+                            <div class="meal-title-icon dinner">
+                                <i data-lucide="sunset"></i>
+                            </div>
+                            <div class="meal-title-text">
+                                <h3>저녁 식사 (석식)</h3>
+                                <span class="meal-calories" id="cal-dinner">0 Kcal</span>
+                            </div>
+                        </div>
+                        <div class="meal-body">
+                            <ul class="dish-list" id="list-dinner">
+                                <li class="no-dish">등록된 식단이 없습니다.</li>
+                            </ul>
+                        </div>
+                        <div class="meal-card-footer">
+                            <button class="btn-detail-modal" data-meal-type="3">
+                                <i data-lucide="bar-chart-2"></i> 영양 및 원산지 정보
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Detailed Modal for Nutrition & Origin -->
+        <div id="modal-detail" class="modal-overlay hidden">
+            <div class="modal-content card glass animate-scale">
+                <button class="modal-close-btn" id="btn-close-modal" aria-label="모달 닫기">
+                    <i data-lucide="x"></i>
+                </button>
+                <div class="modal-header">
+                    <h3 id="modal-meal-title">점심 식사 영양/원산지 정보</h3>
+                    <p id="modal-meal-date">2026. 06. 09 (화)</p>
+                </div>
+                <div class="modal-body-scroll">
+                    <!-- Tabs -->
+                    <div class="modal-tabs">
+                        <button class="tab-btn active" data-tab="nutrition">영양 성분 분석</button>
+                        <button class="tab-btn" data-tab="origin">원산지 정보</button>
+                    </div>
+                    
+                    <!-- Tab Content: Nutrition -->
+                    <div class="tab-content active" id="tab-nutrition">
+                        <div class="calories-highlight">
+                            <span class="cal-label">총 열량</span>
+                            <span class="cal-val" id="modal-cal-val">0 kcal</span>
+                        </div>
+                        <div class="nutrition-chart-container" id="nutrition-bars">
+                            <!-- Populated by JS -->
+                        </div>
+                    </div>
+
+                    <!-- Tab Content: Origin -->
+                    <div class="tab-content" id="tab-origin">
+                        <div class="origin-table-wrapper">
+                            <table class="origin-table">
+                                <thead>
+                                    <tr>
+                                        <th>식재료</th>
+                                        <th>원산지</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="origin-table-body">
+                                    <!-- Populated by JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- School Search Modal -->
+        <div id="modal-school" class="modal-overlay hidden">
+            <div class="modal-content card glass animate-scale">
+                <button class="modal-close-btn" id="btn-close-school-modal" aria-label="모달 닫기">
+                    <i data-lucide="x"></i>
+                </button>
+                <div class="modal-header">
+                    <h3>학교 검색</h3>
+                    <p>검색할 학교명을 입력하세요 (예: 자운고등학교)</p>
+                </div>
+                <div class="modal-body-scroll">
+                    <div class="search-input-group">
+                        <input type="text" id="input-school-search" placeholder="학교명을 입력하세요 (최소 2글자)">
+                        <button id="btn-school-query" class="btn-primary">
+                            <i data-lucide="search"></i> 검색
+                        </button>
+                    </div>
+                    
+                    <div id="school-search-loading" class="search-status-container hidden">
+                        <div class="spinner-small"></div>
+                        <p>학교 정보를 조회하고 있습니다...</p>
+                    </div>
+
+                    <div id="school-search-empty" class="search-status-container hidden">
+                        <p>검색 결과가 없습니다.</p>
+                    </div>
+
+                    <ul class="school-results-list" id="school-results-list">
+                        <!-- Populated by JS -->
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <footer class="app-footer-bar">
+            <p>© 2026 자운고등학교 급식 보드. Data provided by NEIS Open API.</p>
+            <p>이 프로그램은 교육 목적으로 나이스 오픈 API를 활용하여 실시간 급식 현황을 시각화합니다.</p>
+        </footer>
+    </div>
+
+    <!-- Frontend Script -->
+    <script src="app.js"></script>
+</body>
+</html>
